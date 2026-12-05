@@ -8,14 +8,19 @@ function stripMention(content, botName) {
 
 function parseTarget(tokens) {
   const type = tokens[1]
-  const value = tokens.slice(2).join(' ').trim()
+  let rest = tokens.slice(2)
+
+  // 末尾的 wx 表示改用 wx-cli 读本地微信库（而不是 wb 扫码后捕获的 JSONL）
+  const source = rest.length && rest[rest.length - 1].toLowerCase() === 'wx' ? 'wx' : 'captured'
+  if (source === 'wx') rest = rest.slice(0, -1)
+  const value = rest.join(' ').trim()
 
   if (['群', '群聊', 'room', 'group'].includes(type)) {
-    return { room: value }
+    return { room: value, source }
   }
 
   if (['好友', 'friend', 'contact'].includes(type)) {
-    return { friend: value }
+    return { friend: value, source }
   }
 
   return {}
@@ -48,6 +53,7 @@ export async function handleWechatCommand(content, context = {}) {
         handled: true,
         reply: [
           `${result.target}`,
+          `数据来源：${result.source === 'wx' ? 'wx-cli 本地微信库' : 'wb 捕获的本地记录'}`,
           `消息数：${result.stats.totalMessages}`,
           `文本消息：${result.stats.textMessages}`,
           `平均长度：${result.stats.averageTextLength}`,

@@ -14,7 +14,7 @@
 
 - 微信 IM：扫码登录后接收/回复消息。
 - Pi agent：作为 `serve` 类型处理微信、飞书、Telegram 和 WhatsApp 消息。
-- 本地微信数据：通过 OpenCLI `wx-cli` 访问聊天、群成员、统计和朋友圈缓存。
+- 本地微信数据：通过 wx-cli（`wx` 二进制，0.6.x）访问聊天、群成员、统计和朋友圈缓存。
 - 飞书 IM：通过 `lark-cli` 登录、发消息、读消息、搜索消息和消费消息事件。
 - Telegram IM：通过 Bot API long polling 接收消息，并通过 Bot API 发送回复。
 - WhatsApp IM：通过 WhatsApp Cloud API webhook 接收消息，并通过 Cloud API 发送回复。
@@ -107,23 +107,35 @@ npm run start -- start --serve pi
 /分析 群 XX群1
 /统计 好友 好友备注
 /分析 好友 好友备注
+/统计 群 XX群1 wx
+/分析 好友 好友备注 wx
 ```
 
 说明：
 
-- `/统计` 只读取本地 JSONL，不调用 AI。
+- `/统计` 只做统计，不调用 AI；默认读取扫码后捕获的本地 JSONL。
+- 末尾加 `wx` 表示改用 wx-cli 读本地微信库（需要本机已 `sudo wx init`），不依赖扫码捕获。
 - `/分析` 会调用当前 agent 或 AI 服务，并把最近消息样本发给模型。
 - 隐私聊天建议优先使用本地模型或本地 Pi 配置。
 
 ## 本地微信数据与朋友圈
 
-OpenCLI 的 `wx-cli` 可访问本机微信缓存数据：
+本地微信数据通过 [wx-cli](https://github.com/botiverse/wx-cli)（命令名 `wx`，需要 0.6.x，`wb wx ...` 直接透传）访问，不再经过 OpenCLI。首次使用：
 
 ```sh
-wb wx init
+npm install -g @jackwener/wx-cli      # 或从源码构建 wx 到 PATH
+sudo wx init                          # 本机 GUI 终端执行，只需一次
+wx doctor                             # 缺分片密钥时：sudo wx key extract --hook-seconds 90
+```
+
+常用命令（加 `--json` 返回 `{ ..., meta }`）：
+
+```sh
 wb wx sessions
-wb wx history
-wb wx search
+wb wx history "张三" -n 100
+wb wx search "关键词"
+wb wx unread --filter private,group
+wb wx new-messages
 wb wx contacts
 wb wx members
 wb wx stats
@@ -131,12 +143,10 @@ wb wx favorites
 wb wx sns-feed
 wb wx sns-search
 wb wx sns-notifications
-```
-
-首次使用先执行：
-
-```sh
-wb wx init
+wb wx biz-articles --unread
+wb wx attachments "张三"              # 再用 wb wx extract <attachment_id> -o x.jpg 导出图片
+wb wx timeline
+wb wx daemon status
 ```
 
 查看 `wx-cli` 支持的完整命令：
@@ -144,6 +154,8 @@ wb wx init
 ```sh
 wb wx help
 ```
+
+结果里 `meta.status` 为 `possibly_stale` / `possibly_stale_unknown_shards` 或 `meta.unknown_shards` 非空时，说明缺分片密钥、数据可能不完整，需要在本机终端运行 `sudo wx key extract --hook-seconds 90`。以 `-` 开头的参数放在 `--` 之后透传（`wb wx -- --version`）。
 
 ## 飞书 IM
 

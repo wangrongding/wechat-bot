@@ -97,6 +97,17 @@ export function getOpenCliRuntimeConfig() {
   }
 }
 
+// wx-cli（https://github.com/botiverse/wx-cli，0.6.x 起是独立的 wx 二进制）。留空时按顺序查找：PATH 中的 wx → npx --yes @jackwener/wx-cli
+export function getWxCliRuntimeConfig() {
+  return {
+    // 与 @jackwener/wx-cli 自带的 WX_CLI_BINARY 约定兼容；WX_BIN 与 OPENCLI_BIN / PI_BIN 命名对齐
+    bin: env.WX_CLI_BINARY || env.WX_BIN || '',
+    npmPackage: env.WX_CLI_NPM_PACKAGE || '@jackwener/wx-cli',
+    // 结构化调用（--json）的超时；daemon 首次解密大库可能较慢
+    jsonTimeoutMs: Number(env.WX_CLI_TIMEOUT_MS || 180000),
+  }
+}
+
 export function getPiRuntimeConfig() {
   return {
     bin: env.PI_BIN || '',

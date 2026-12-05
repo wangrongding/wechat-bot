@@ -4,7 +4,7 @@ English | [Simplified Chinese](./README.zh-CN.md)
 
 A WeChat / IM agent project based on `Wechaty`.
 
-It can route IM messages received from WeChat QR-code login, Lark IM events, Telegram Bot API polling, or WhatsApp Cloud API webhooks to ChatGPT, DeepSeek, Ollama, Claude, Pi, and other services. It can also use OpenCLI `wx-cli` to access local WeChat chats, contacts, group members, favorites, and Moments cache, then run statistics or AI analysis for a group chat or a specific friend.
+It can route IM messages received from WeChat QR-code login, Lark IM events, Telegram Bot API polling, or WhatsApp Cloud API webhooks to ChatGPT, DeepSeek, Ollama, Claude, Pi, and other services. It can also use wx-cli (the `wx` binary) to access local WeChat chats, contacts, group members, favorites, and Moments cache, then run statistics or AI analysis for a group chat or a specific friend.
 
 If you want to use Pi as the project agent and WeChat, Lark, Telegram, or WhatsApp as the external communication channel, start with [Pi Agent + IM Guide](./docs/pi-im-agent.md).
 
@@ -29,8 +29,8 @@ If you want to use Pi as the project agent and WeChat, Lark, Telegram, or WhatsA
 | --- | --- | --- |
 | WeChat QR-code IM | `wb agent --im wechat --agent pi` / `wb start --serve pi` | Available. Logs in by QR code and replies to allowlisted messages |
 | Pi as project agent | `wb agent --im wechat/lark/telegram/whatsapp --agent pi` | Available. Single-turn non-interactive replies by default |
-| Local WeChat chats / contacts / group members | `wb wx sessions`, `wb wx history`, `wb wx members` | Integrated through OpenCLI `wx-cli` |
-| Local Moments cache | `wb wx sns-feed`, `wb wx sns-search` | Integrated through OpenCLI `wx-cli` |
+| Local WeChat chats / contacts / group members | `wb wx sessions`, `wb wx history`, `wb wx members` | Integrated through wx-cli 0.6.x (`wx` binary) |
+| Local Moments cache | `wb wx sns-feed`, `wb wx sns-search` | Integrated through wx-cli 0.6.x (`wx` binary) |
 | Group / friend analysis | `wb analyze --room "Group name"`, `wb analyze --friend "Friend alias"` | Supports local statistics and AI deep analysis |
 | Lark IM | `wb lark login`, `wb lark messages`, `wb lark send`, `wb lark agent` | Supports login, read, search, send, and event-driven auto-replies |
 | Telegram IM | `wb telegram agent`, `wb telegram send` | Supports Bot API long-polling receive and send |
@@ -307,54 +307,70 @@ After startup, a QR code appears in the terminal. Scan it to log in to WeChat. A
 
 ### 4. Local WeChat Data and Moments
 
-OpenCLI `wx-cli` is passed through by `wb wx ...` and is used to access local WeChat cache:
+`wb wx ...` passes through to [wx-cli](https://github.com/botiverse/wx-cli) (binary name `wx`, 0.6.x required). wx-cli is a standalone Rust binary whose background daemon decrypts the local SQLCipher databases of WeChat 4.x on the fly. Queries do not need QR-code login, and WeChat does not have to keep running.
+
+Install (either way):
 
 ```sh
-wb wx init
-wb wx sessions
-wb wx history
-wb wx search
-wb wx contacts
-wb wx members
-wb wx stats
-wb wx favorites
-wb wx sns-feed
-wb wx sns-search
-wb wx sns-notifications
-wb wx help
+npm install -g @jackwener/wx-cli            # npm package (the public registry version may lag behind)
+# or build from source
+cargo build --release && mkdir -p ~/.local/bin && cp target/release/wx ~/.local/bin/wx
 ```
 
-Common flows:
+Extract the database keys once in a local GUI terminal (no need to disable SIP):
 
 ```sh
-# Initialize local WeChat data access
-wb wx init
-
-# View recent sessions and chat history
-wb wx sessions
-wb wx history
-
-# View group members and chat statistics
-wb wx members
-wb wx stats
-
-# View Moments cache and search Moments text
-wb wx sns-feed
-wb wx sns-search
+sudo wx init
+wx doctor                                   # key / shard health check
+# If doctor reports missing shard keys, or meta.unknown_shards is not empty:
+sudo wx key extract --hook-seconds 90       # open the relevant chats in WeChat while it waits
 ```
+
+`wb wx` resolves the binary in this order: `WX_CLI_BINARY` / `WX_BIN` → `wx` on `PATH` → `npx --yes @jackwener/wx-cli` (last resort, prints a warning). Common commands (YAML by default, `--json` returns a `{ ..., meta }` wrapper):
+
+```sh
+wb wx sessions                              # recent sessions
+wb wx history "Alice" -n 200                # chat history
+wb wx search "keyword" --in "Work Group"   # full-database search
+wb wx unread --filter private,group         # unread from real people
+wb wx new-messages                          # messages since the last check
+wb wx contacts                              # contacts
+wb wx members "AI Group"                   # group members
+wb wx stats "AI Group"                     # chat statistics
+wb wx favorites                             # favorites
+wb wx sns-feed                              # Moments timeline
+wb wx sns-search "keyword"                 # Moments full-text search
+wb wx sns-notifications                     # Moments like / comment notifications
+wb wx biz-articles --unread                 # official account articles
+wb wx attachments "Alice"                  # list image attachments, get an attachment_id
+wb wx extract <attachment_id> -o photo.jpg  # decrypt and export an image
+wb wx timeline                              # cross-chat timeline
+wb wx watch                                 # watch new messages live
+wb wx export "Alice" --format markdown -o chat.md
+wb wx daemon status                         # daemon status
+wb wx help                                  # full command list
+```
+
+Arguments starting with `-` must be passed after `--`, for example `wb wx -- --version`. The `meta` block describes data freshness: when `status` is `possibly_stale` / `possibly_stale_unknown_shards`, or `unknown_shards` is not empty, some shards have no key and results may be incomplete; run `sudo wx key extract --hook-seconds 90` as suggested.
 
 ### 5. Group / Friend Analysis
 
 Command-line analysis:
 
 ```sh
-# Local statistics only, without calling AI
+# Local statistics only, without calling AI (reads the JSONL captured by wb by default)
 wb analyze --room "Group name" --stats-only
 wb analyze --friend "Friend alias" --stats-only
 
 # Call a selected service for deep analysis
 wb analyze --room "Group name" --serve pi
 wb analyze --friend "Friend alias" --serve ollama
+
+# --source wx: read the local WeChat database through wx-cli instead (no QR-code login needed);
+# without --room/--friend it uses the cross-chat `wx timeline`
+wb analyze --room "Group name" --stats-only --source wx
+wb analyze --friend "Friend alias" --serve pi --source wx
+wb analyze --stats-only --source wx
 ```
 
 Built-in commands in WeChat chats only work for allowlisted contacts or allowlisted groups by default:
@@ -362,9 +378,11 @@ Built-in commands in WeChat chats only work for allowlisted contacts or allowlis
 ```text
 /stats group GroupName
 /analyze friend FriendAlias
+/stats group GroupName wx
+/analyze friend FriendAlias wx
 ```
 
-`/stats` only reads local JSONL and does not call AI. `/analyze` sends recent message samples to the current `serve` service or agent. For private chats, prefer a local model or local Pi configuration.
+`/stats` only computes statistics and does not call AI. `/analyze` sends recent message samples to the current `serve` service or agent. By default they read the local JSONL captured by wb; append `wx` to read the local WeChat database through wx-cli instead (requires `sudo wx init` on this machine). For private chats, prefer a local model or local Pi configuration.
 
 ### 6. Lark IM
 
@@ -475,20 +493,23 @@ You can send a test message with:
 wb whatsapp send --to 15551234567 --text "hello"
 ```
 
-### 9. Pi / OpenCLI Passthrough
+### 9. Pi / OpenCLI / wx-cli Passthrough
 
 ```sh
 wb pi -- --help
 wb pi -- --print "Analyze the current project structure"
 
-wb opencli -- --help
-wb opencli -- wx-cli help
+wb opencli -- --help                 # OpenCLI turns websites into CLIs; it is no longer used for local WeChat data
+
+wb wx help                           # local WeChat data goes through wx-cli (see section 4)
+wb wx -- --version
 ```
 
 ### 10. Tests
 
 ```sh
 npm run test:analysis
+npm run test:wx-cli
 node ./cli.js --help
 node ./cli.js wx help
 node ./cli.js pi -- --help
@@ -581,7 +602,7 @@ First check the following:
 
 - If you use OpenAI / Claude / Kimi or another cloud model, confirm that the API key, account balance, model name, and proxy settings are correct.
 - Configure `.env`, especially `BOT_NAME`, allowlists, and parameters required by the current `--serve` service.
-- Run `npm run test:analysis` to verify the local analysis module. Run `node ./cli.js --help` to verify the CLI.
+- Run `npm run test:analysis` and `npm run test:wx-cli` to verify the local analysis module and the wx-cli adapter. Run `node ./cli.js --help` to verify the CLI.
 - Run `wb agent --im wechat --agent pi` or `wb start --serve <service>` to start WeChat QR-code login.
 - Run `wb agent --im lark --agent pi` or `wb lark agent --agent pi` to start Lark event-based replies.
 

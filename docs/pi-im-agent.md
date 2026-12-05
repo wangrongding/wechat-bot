@@ -14,7 +14,7 @@ Currently implemented:
 
 - WeChat IM: receive and reply to messages after QR-code login.
 - Pi agent: handles WeChat, Lark, Telegram, and WhatsApp messages as a `serve` type.
-- Local WeChat data: access chats, group members, statistics, and Moments cache through OpenCLI `wx-cli`.
+- Local WeChat data: access chats, group members, statistics, and Moments cache through wx-cli (the `wx` binary, 0.6.x).
 - Lark IM: login, send messages, read messages, search messages, and consume message events through `lark-cli`.
 - Telegram IM: receive messages through Bot API long polling and send replies through Bot API.
 - WhatsApp IM: receive messages through WhatsApp Cloud API webhooks and send replies through Cloud API.
@@ -107,23 +107,35 @@ You can send commands directly in WeChat chats:
 /analyze group GroupName
 /stats friend FriendAlias
 /analyze friend FriendAlias
+/stats group GroupName wx
+/analyze friend FriendAlias wx
 ```
 
 Notes:
 
-- `/stats` only reads local JSONL and does not call AI.
+- `/stats` only computes statistics and does not call AI. By default it reads the local JSONL captured after QR-code login.
+- Append `wx` to read the local WeChat database through wx-cli instead (requires `sudo wx init` on this machine).
 - `/analyze` calls the current agent or AI service and sends recent message samples to the model.
 - For private chats, prefer a local model or local Pi configuration.
 
 ## Local WeChat Data and Moments
 
-OpenCLI `wx-cli` can access local WeChat cache data:
+Local WeChat data is accessed through [wx-cli](https://github.com/botiverse/wx-cli) (binary name `wx`, 0.6.x; `wb wx ...` passes through directly) and no longer goes through OpenCLI. First-time setup:
 
 ```sh
-wb wx init
+npm install -g @jackwener/wx-cli      # or build wx from source and put it on PATH
+sudo wx init                          # run once in a local GUI terminal
+wx doctor                             # if shard keys are missing: sudo wx key extract --hook-seconds 90
+```
+
+Common commands (add `--json` to get a `{ ..., meta }` wrapper):
+
+```sh
 wb wx sessions
-wb wx history
-wb wx search
+wb wx history "Alice" -n 100
+wb wx search "keyword"
+wb wx unread --filter private,group
+wb wx new-messages
 wb wx contacts
 wb wx members
 wb wx stats
@@ -131,19 +143,19 @@ wb wx favorites
 wb wx sns-feed
 wb wx sns-search
 wb wx sns-notifications
+wb wx biz-articles --unread
+wb wx attachments "Alice"              # then wb wx extract <attachment_id> -o photo.jpg
+wb wx timeline
+wb wx daemon status
 ```
 
-Run this first before initial use:
-
-```sh
-wb wx init
-```
-
-View the full command list supported by `wx-cli`:
+View the full command list supported by wx-cli:
 
 ```sh
 wb wx help
 ```
+
+When `meta.status` is `possibly_stale` / `possibly_stale_unknown_shards`, or `meta.unknown_shards` is not empty, some shards have no key and data may be incomplete; run `sudo wx key extract --hook-seconds 90` in a local terminal. Arguments starting with `-` go after `--` (`wb wx -- --version`).
 
 ## Lark IM
 

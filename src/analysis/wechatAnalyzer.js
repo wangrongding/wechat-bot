@@ -63,25 +63,44 @@ export function buildWechatAnalysisPrompt({ records, stats, target }) {
 }
 
 export async function analyzeWechatMessages(options = {}) {
-  const allRecords = loadWechatMessages({
-    dataDir: options.dataDir,
-    limit: options.limit || 5000,
-  })
+  const source = options.source === 'wx' ? 'wx' : 'captured'
+  let records
 
-  const records = filterWechatMessages(allRecords, {
-    room: options.room,
-    friend: options.friend,
-    query: options.query,
-    start: options.start,
-    end: options.end,
-  })
+  if (source === 'wx') {
+    // 通过 wx-cli 直接读本地微信库，不依赖扫码后捕获的 JSONL
+    const { loadWxRecords } = await import('../adapters/wxCli.js')
+    records = await loadWxRecords(options)
+    if (options.query) {
+      records = filterWechatMessages(records, { query: options.query })
+    }
+  } else {
+    const allRecords = loadWechatMessages({
+      dataDir: options.dataDir,
+      limit: options.limit || 5000,
+    })
+
+    records = filterWechatMessages(allRecords, {
+      room: options.room,
+      friend: options.friend,
+      query: options.query,
+      start: options.start,
+      end: options.end,
+    })
+  }
 
   const stats = buildWechatStats(records)
-  const target = options.room ? `群聊「${options.room}」` : options.friend ? `好友「${options.friend}」` : '全部本地记录'
+  const target = options.room
+    ? `群聊「${options.room}」`
+    : options.friend
+      ? `好友「${options.friend}」`
+      : source === 'wx'
+        ? '本地微信库最近会话（跨会话时间线）'
+        : '全部本地记录'
 
   if (options.statsOnly || !records.length) {
     return {
       target,
+      source,
       stats,
       analysis: records.length ? '' : '没有匹配到可分析的本地微信消息。',
     }
@@ -91,5 +110,5 @@ export async function analyzeWechatMessages(options = {}) {
   const prompt = buildWechatAnalysisPrompt({ records, stats, target })
   const analysis = await getReply(prompt)
 
-  return { target, stats, analysis }
+  return { target, source, stats, analysis }
 }

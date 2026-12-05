@@ -15,6 +15,14 @@ export function runCommand(command, args = [], options = {}) {
 
     let stdout = ''
     let stderr = ''
+    let timedOut = false
+    const timer =
+      options.timeout > 0
+        ? setTimeout(() => {
+            timedOut = true
+            child.kill('SIGTERM')
+          }, options.timeout)
+        : null
 
     if (child.stdout) {
       child.stdout.on('data', (chunk) => {
@@ -30,8 +38,19 @@ export function runCommand(command, args = [], options = {}) {
       })
     }
 
-    child.on('error', reject)
+    child.on('error', (error) => {
+      if (timer) clearTimeout(timer)
+      reject(error)
+    })
     child.on('close', (code) => {
+      if (timer) clearTimeout(timer)
+      if (timedOut) {
+        const error = new Error(`${command} timed out after ${options.timeout}ms`)
+        error.code = 'ETIMEDOUT'
+        error.result = { code, stdout, stderr }
+        reject(error)
+        return
+      }
       resolve({ code, stdout, stderr })
     })
   })

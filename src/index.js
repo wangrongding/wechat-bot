@@ -8,8 +8,9 @@ import { analyzeWechatMessages } from './analysis/wechatAnalyzer.js'
 import { larkListMessages, larkLogin, larkSearchMessages, larkSendText, larkStatus } from './adapters/lark.js'
 import { telegramSendText } from './adapters/telegram.js'
 import { whatsAppSendText } from './adapters/whatsapp.js'
-import { runOpenCli, runWxCli } from './adapters/opencli.js'
+import { runOpenCli } from './adapters/opencli.js'
 import { runPi } from './adapters/pi.js'
+import { runWxCli } from './adapters/wxCli.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -168,6 +169,7 @@ async function promptAndStart() {
 
 function printAnalysisResult(result) {
   console.log(`分析对象：${result.target}`)
+  console.log(`数据来源：${result.source === 'wx' ? 'wx-cli 本地微信库' : 'wb 捕获的本地记录'}`)
   console.log(JSON.stringify(result.stats, null, 2))
   if (result.analysis) {
     console.log('\n分析结果：')
@@ -230,7 +232,7 @@ program
 
 program
   .command('analyze')
-  .description('分析本地捕获的微信聊天记录')
+  .description('分析微信聊天记录：默认读 wb 捕获的 JSONL，--source wx 改读 wx-cli 本地微信库')
   .option('--room <name>', '按群聊名称分析')
   .option('--friend <name>', '按好友昵称或备注分析')
   .option('--query <keyword>', '只分析包含关键词的消息')
@@ -239,13 +241,20 @@ program
   .option('--limit <number>', '最多读取最近 N 条本地消息', '5000')
   .option('-s, --serve <type>', '用于生成深度分析的 AI 服务', env.SERVICE_TYPE || 'ChatGPT')
   .option('--stats-only', '只输出统计，不调用 AI 服务')
+  .option('--source <source>', '数据来源：captured（wb 自己捕获的 JSONL，默认）或 wx（通过 wx-cli 读本地微信库）', 'captured')
   .action(async (options) => {
+    if (!['captured', 'wx'].includes(options.source)) {
+      console.log('数据来源错误，目前支持：captured | wx')
+      return
+    }
+
     const config = getWechatRuntimeConfig()
     const result = await analyzeWechatMessages({
       ...options,
       serviceType: options.serve,
       dataDir: config.dataDir,
       limit: Number(options.limit),
+      source: options.source,
     })
     printAnalysisResult(result)
   })
@@ -358,7 +367,7 @@ whatsapp
 
 program
   .command('opencli')
-  .description('透传调用 OpenCLI，用于本地微信、朋友圈或其他本机工具')
+  .description('透传调用 OpenCLI（网页转 CLI 工具）；本地微信数据请改用 wb wx')
   .allowUnknownOption(true)
   .argument('[args...]')
   .action(async (args) => {
@@ -367,7 +376,7 @@ program
 
 program
   .command('wx')
-  .description('通过 OpenCLI wx-cli 访问本地微信聊天、联系人、群成员和朋友圈缓存')
+  .description('透传调用 wx-cli（wx 二进制，需 0.6.x）：访问本地微信聊天、联系人、群成员、收藏、朋友圈缓存等')
   .allowUnknownOption(true)
   .argument('[args...]')
   .action(async (args) => {

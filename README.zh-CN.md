@@ -4,7 +4,7 @@
 
 一个基于 `Wechaty` 的微信 / IM agent 项目。
 
-它可以把微信扫码登录、飞书 IM 事件、Telegram Bot API 轮询或 WhatsApp Cloud API webhook 收到的消息交给 ChatGPT、DeepSeek、Ollama、Claude、Pi 等服务处理；也可以通过 OpenCLI 的 `wx-cli` 访问本机微信聊天、联系人、群成员、收藏、朋友圈缓存，并对群聊或某个好友做统计和分析。
+它可以把微信扫码登录、飞书 IM 事件、Telegram Bot API 轮询或 WhatsApp Cloud API webhook 收到的消息交给 ChatGPT、DeepSeek、Ollama、Claude、Pi 等服务处理；也可以通过 wx-cli（`wx` 二进制）访问本机微信聊天、联系人、群成员、收藏、朋友圈缓存，并对群聊或某个好友做统计和分析。
 
 如果你希望把 Pi 作为本项目的 agent，用微信、飞书、Telegram 或 WhatsApp 作为外部通信渠道，直接看：[Pi Agent + IM 使用说明](./docs/pi-im-agent.zh-CN.md)。
 
@@ -29,8 +29,8 @@
 | ------------------------------ | -------------------------------------------------------------------- | -------------------------------------- |
 | 微信扫码 IM                    | `wb agent --im wechat --agent pi` / `wb start --serve pi`            | 已接入，可扫码登录并回复白名单消息     |
 | Pi 作为项目 agent              | `wb agent --im wechat/lark/telegram/whatsapp --agent pi`             | 已接入，默认单轮非交互回复             |
-| 本地微信聊天 / 联系人 / 群成员 | `wb wx sessions`、`wb wx history`、`wb wx members`                   | 通过 OpenCLI `wx-cli` 接入             |
-| 本地朋友圈缓存                 | `wb wx sns-feed`、`wb wx sns-search`                                 | 通过 OpenCLI `wx-cli` 接入             |
+| 本地微信聊天 / 联系人 / 群成员 | `wb wx sessions`、`wb wx history`、`wb wx members`                   | 通过 wx-cli 0.6.x（`wx` 二进制）接入   |
+| 本地朋友圈缓存                 | `wb wx sns-feed`、`wb wx sns-search`                                 | 通过 wx-cli 0.6.x（`wx` 二进制）接入   |
 | 群 / 好友分析                  | `wb analyze --room "群名"`、`wb analyze --friend "好友备注"`         | 支持本地统计和 AI 深度分析             |
 | 飞书 IM                        | `wb lark login`、`wb lark messages`、`wb lark send`、`wb lark agent` | 支持登录、读、搜、发和事件驱动自动回复 |
 | Telegram IM                    | `wb telegram agent`、`wb telegram send`                              | 支持 Bot API 轮询接收和发送            |
@@ -300,54 +300,69 @@ wb start --serve deepseek
 
 ### 4. 本地微信数据和朋友圈
 
-OpenCLI 的 `wx-cli` 会被 `wb wx ...` 透传调用，用于访问本机微信缓存：
+`wb wx ...` 透传调用 [wx-cli](https://github.com/botiverse/wx-cli)（命令名 `wx`，需要 0.6.x）。wx-cli 是独立的 Rust 二进制，通过后台 daemon 在线解密微信 4.x 的本地 SQLCipher 数据库；查询不需要扫码登录，也不要求微信一直开着。
+
+安装（二选一）：
 
 ```sh
-wb wx init
-wb wx sessions
-wb wx history
-wb wx search
-wb wx contacts
-wb wx members
-wb wx stats
-wb wx favorites
-wb wx sns-feed
-wb wx sns-search
-wb wx sns-notifications
-wb wx help
+npm install -g @jackwener/wx-cli            # npm 包（公开 registry 版本可能滞后）
+# 或从源码构建
+cargo build --release && mkdir -p ~/.local/bin && cp target/release/wx ~/.local/bin/wx
 ```
 
-常用场景：
+首次使用需要在本机 GUI 终端提取数据库密钥（只需一次，不需要关 SIP）：
 
 ```sh
-# 初始化本地微信数据访问
-wb wx init
-
-# 查看最近会话和聊天记录
-wb wx sessions
-wb wx history
-
-# 查看群成员和聊天统计
-wb wx members
-wb wx stats
-
-# 查看朋友圈缓存和朋友圈全文搜索
-wb wx sns-feed
-wb wx sns-search
+sudo wx init
+wx doctor                                   # 密钥 / 分片健康检查
+# 若 doctor 提示缺分片密钥，或结果里 meta.unknown_shards 非空：
+sudo wx key extract --hook-seconds 90       # 等待期间在微信里打开相关聊天
 ```
+
+`wb wx` 按顺序查找二进制：`WX_CLI_BINARY` / `WX_BIN` → `PATH` 中的 `wx` → `npx --yes @jackwener/wx-cli`（兜底，会打警告）。常用命令（默认输出 YAML，加 `--json` 返回 `{ ..., meta }`）：
+
+```sh
+wb wx sessions                              # 最近会话
+wb wx history "张三" -n 200                 # 聊天记录
+wb wx search "关键词" --in "工作群"           # 全库搜索
+wb wx unread --filter private,group         # 真人未读
+wb wx new-messages                          # 上次检查后的新消息
+wb wx contacts                              # 联系人
+wb wx members "AI群"                        # 群成员
+wb wx stats "AI群"                          # 聊天统计
+wb wx favorites                             # 收藏
+wb wx sns-feed                              # 朋友圈时间线
+wb wx sns-search "关键词"                   # 朋友圈全文搜索
+wb wx sns-notifications                     # 朋友圈点赞 / 评论通知
+wb wx biz-articles --unread                 # 公众号文章
+wb wx attachments "张三"                    # 列出图片附件，拿到 attachment_id
+wb wx extract <attachment_id> -o photo.jpg  # 解密导出图片
+wb wx timeline                              # 跨会话时间线
+wb wx watch                                 # 实时监听新消息
+wb wx export "张三" --format markdown -o chat.md
+wb wx daemon status                         # daemon 状态
+wb wx help                                  # 完整命令列表
+```
+
+以 `-` 开头的参数要放在 `--` 之后透传，例如 `wb wx -- --version`。结果里的 `meta` 描述数据新鲜度：`status` 为 `possibly_stale` / `possibly_stale_unknown_shards`，或 `unknown_shards` 非空时，说明缺分片密钥、结果可能不完整，按提示运行 `sudo wx key extract --hook-seconds 90`。
 
 ### 5. 群聊 / 好友分析
 
 命令行分析：
 
 ```sh
-# 只做本地统计，不调用 AI
+# 只做本地统计，不调用 AI（默认读 wb 扫码后捕获的 JSONL）
 wb analyze --room "群名" --stats-only
 wb analyze --friend "好友备注" --stats-only
 
 # 调用指定服务做深度分析
 wb analyze --room "群名" --serve pi
 wb analyze --friend "好友备注" --serve ollama
+
+# --source wx：改用 wx-cli 读本地微信库，不需要扫码登录；不指定对象时走 wx timeline 跨会话时间线
+wb analyze --room "群名" --stats-only --source wx
+wb analyze --friend "好友备注" --serve pi --source wx
+wb analyze --stats-only --source wx
 ```
 
 微信聊天中的内置命令默认只对联系人白名单或群聊白名单生效：
@@ -355,9 +370,11 @@ wb analyze --friend "好友备注" --serve ollama
 ```text
 /统计 群 XX群1
 /分析 好友 好友备注
+/统计 群 XX群1 wx
+/分析 好友 好友备注 wx
 ```
 
-`/统计` 只读本地 JSONL，不调用 AI；`/分析` 会把最近消息样本交给当前 `serve` 服务或 agent。处理隐私聊天时，建议优先使用本地模型或本地 Pi 配置。
+`/统计` 只做统计，不调用 AI；`/分析` 会把最近消息样本交给当前 `serve` 服务或 agent。默认读 wb 扫码后捕获的本地 JSONL；末尾加 `wx` 表示改用 wx-cli 读本地微信库（需要本机已完成 `sudo wx init`）。处理隐私聊天时，建议优先使用本地模型或本地 Pi 配置。
 
 ### 6. 飞书 IM
 
@@ -468,20 +485,23 @@ Meta webhook 验证表单里的 verify token 要和 `WHATSAPP_VERIFY_TOKEN` 保�
 wb whatsapp send --to 15551234567 --text "hello"
 ```
 
-### 9. Pi / OpenCLI 透传
+### 9. Pi / OpenCLI / wx-cli 透传
 
 ```sh
 wb pi -- --help
 wb pi -- --print "分析当前项目结构"
 
-wb opencli -- --help
-wb opencli -- wx-cli help
+wb opencli -- --help                 # OpenCLI 是网页转 CLI 工具，不再用于本地微信数据
+
+wb wx help                           # 本地微信数据走 wx-cli（见第 4 节）
+wb wx -- --version
 ```
 
 ### 10. 测试
 
 ```sh
 npm run test:analysis
+npm run test:wx-cli
 node ./cli.js --help
 node ./cli.js wx help
 node ./cli.js pi -- --help
@@ -568,7 +588,7 @@ PI_AGENT_ARGS='--print --no-session'
 
 - 如果使用 OpenAI / Claude / Kimi 等云端模型，确认 API Key、余额、模型名和代理配置正确
 - 配置好 `.env` 文件，尤其是 `BOT_NAME`、白名单和当前 `--serve` 服务所需参数
-- 执行 `npm run test:analysis` 验证本地分析模块，执行 `node ./cli.js --help` 验证 CLI
+- 执行 `npm run test:analysis` 和 `npm run test:wx-cli` 验证本地分析模块和 wx-cli 适配，执行 `node ./cli.js --help` 验证 CLI
 - 执行 `wb agent --im wechat --agent pi` 或 `wb start --serve <服务名>` 启动微信扫码
 - 执行 `wb agent --im lark --agent pi` 或 `wb lark agent --agent pi` 启动飞书事件回复
 

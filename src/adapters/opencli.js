@@ -21,7 +21,3 @@ export async function runOpenCli(args = []) {
   const base = resolveOpenCliCommand()
   return streamCommand(base.command, [...base.args, ...args])
 }
-
-export async function runWxCli(args = []) {
-  return runOpenCli(['wx-cli', ...args])
-}
