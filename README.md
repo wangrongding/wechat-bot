@@ -32,6 +32,7 @@ If you want to use Pi as the project agent and WeChat, Lark, Telegram, or WhatsA
 | Local WeChat chats / contacts / group members | `wb wx sessions`, `wb wx history`, `wb wx members` | Integrated through wx-cli 0.6.x (`wx` binary) |
 | Local Moments cache | `wb wx sns-feed`, `wb wx sns-search` | Integrated through wx-cli 0.6.x (`wx` binary) |
 | Group / friend analysis | `wb analyze --room "Group name"`, `wb analyze --friend "Friend alias"` | Supports local statistics and AI deep analysis |
+| Local WeChat database analysis (no QR-code login) | `wb analyze --source wx`, or append `wx` to a chat command | Statistics / AI analysis over the local WeChat database through wx-cli |
 | Lark IM | `wb lark login`, `wb lark messages`, `wb lark send`, `wb lark agent` | Supports login, read, search, send, and event-driven auto-replies |
 | Telegram IM | `wb telegram agent`, `wb telegram send` | Supports Bot API long-polling receive and send |
 | WhatsApp IM | `wb whatsapp agent`, `wb whatsapp send` | Supports WhatsApp Cloud API webhook receive and send |
@@ -74,6 +75,17 @@ Trigger rules:
 - Private chats: the sender alias or nickname must be in `ALIAS_WHITELIST`.
 - Group chats: the group name must be in `ROOM_WHITELIST`, and the message must mention `@BOT_NAME`.
 - Non-text messages are not automatically sent to the reply pipeline.
+
+If you only want to query local WeChat data (sessions, chat history, group members, Moments cache) without QR-code login, use wx-cli directly. No model configuration is needed:
+
+```sh
+npm install -g @jackwener/wx-cli            # or build wx 0.6.x from source and put it on PATH
+sudo wx init                               # first time only, in a local GUI terminal
+wb wx sessions
+wb analyze --room "Group name" --stats-only --source wx
+```
+
+See "4. Local WeChat Data and Moments" and the FAQ below for installation, the full command list, and common errors.
 
 > Note: WeChat Web protocols carry account risk, including warnings or bans. Use this only with accounts and scenarios where you explicitly accept the risk. Keep allowlists and usage scope narrow.
 
@@ -274,6 +286,8 @@ WECHAT_STORE_MESSAGES='true'
 PI_BIN='pi'
 PI_AGENT_ARGS='--print --no-session'
 ```
+
+No model configuration is needed if you only use `wb wx ...` or `wb analyze --source wx`. Optional wx-cli variables: `WX_CLI_BINARY` / `WX_BIN` (binary path when `wx` is not on PATH; may include arguments), `WX_CLI_NPM_PACKAGE` (default `@jackwener/wx-cli`), `WX_CLI_TIMEOUT_MS` (structured-call timeout, default 180000). See `.env.example` for details.
 
 ### 3. Start WeChat IM
 
@@ -528,6 +542,7 @@ Customize the following values:
 - `ROOM_WHITELIST`: group chat names allowed for auto-reply.
 - `AUTO_REPLY_PREFIX`: optional. Auto-reply is triggered only when the message matches this prefix.
 - `PI_AGENT_ARGS`: arguments used when Pi runs as the IM agent. The default is `--print --no-session`.
+- `WX_CLI_BINARY`: optional. Path to the wx-cli `wx` binary when it is not on PATH (`WX_BIN` works too). By default the project looks for `wx` on PATH, then falls back to `npx @jackwener/wx-cli`.
 - For deeper business logic, see `src/wechaty/sendMessage.js` and `src/platforms/wechat/commandRouter.js`.
 
 Edit these values in `.env`. Example:
@@ -603,6 +618,8 @@ First check the following:
 - If you use OpenAI / Claude / Kimi or another cloud model, confirm that the API key, account balance, model name, and proxy settings are correct.
 - Configure `.env`, especially `BOT_NAME`, allowlists, and parameters required by the current `--serve` service.
 - Run `npm run test:analysis` and `npm run test:wx-cli` to verify the local analysis module and the wx-cli adapter. Run `node ./cli.js --help` to verify the CLI.
+- `wb wx ...` fails with `wx-daemon 启动超时` (daemon start timeout) or a missing `all_keys.json`: the WeChat database keys have not been extracted on this machine yet. Run `sudo wx init` in a local GUI terminal, then `wx doctor`; if shard keys are missing, run `sudo wx key extract --hook-seconds 90` (open the relevant chats in WeChat while it waits). Disabling SIP is not required.
+- `wb wx` prints "PATH 中未找到 wx，回退到 npx" (wx not found on PATH, falling back to npx) or fails with `wx: command not found`: install wx-cli 0.6.x (`npm install -g @jackwener/wx-cli`, or build from source and add it to PATH), or point `WX_CLI_BINARY` at the binary. The public npm version may lag behind, so building from source is preferred.
 - Run `wb agent --im wechat --agent pi` or `wb start --serve <service>` to start WeChat QR-code login.
 - Run `wb agent --im lark --agent pi` or `wb lark agent --agent pi` to start Lark event-based replies.
 

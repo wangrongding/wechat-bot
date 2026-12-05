@@ -25,17 +25,18 @@
 
 ## 能力概览
 
-| 能力                           | 命令入口                                                             | 当前状态                               |
-| ------------------------------ | -------------------------------------------------------------------- | -------------------------------------- |
-| 微信扫码 IM                    | `wb agent --im wechat --agent pi` / `wb start --serve pi`            | 已接入，可扫码登录并回复白名单消息     |
-| Pi 作为项目 agent              | `wb agent --im wechat/lark/telegram/whatsapp --agent pi`             | 已接入，默认单轮非交互回复             |
-| 本地微信聊天 / 联系人 / 群成员 | `wb wx sessions`、`wb wx history`、`wb wx members`                   | 通过 wx-cli 0.6.x（`wx` 二进制）接入   |
-| 本地朋友圈缓存                 | `wb wx sns-feed`、`wb wx sns-search`                                 | 通过 wx-cli 0.6.x（`wx` 二进制）接入   |
-| 群 / 好友分析                  | `wb analyze --room "群名"`、`wb analyze --friend "好友备注"`         | 支持本地统计和 AI 深度分析             |
-| 飞书 IM                        | `wb lark login`、`wb lark messages`、`wb lark send`、`wb lark agent` | 支持登录、读、搜、发和事件驱动自动回复 |
-| Telegram IM                    | `wb telegram agent`、`wb telegram send`                              | 支持 Bot API 轮询接收和发送            |
-| WhatsApp IM                    | `wb whatsapp agent`、`wb whatsapp send`                              | 支持 WhatsApp Cloud API webhook 收发   |
-| 多模型回复                     | `--serve ChatGPT/deepseek/ollama/pi/...`                             | 复用现有 provider 机制                 |
+| 能力                           | 命令入口                                                             | 当前状态                                 |
+| ------------------------------ | -------------------------------------------------------------------- | ---------------------------------------- |
+| 微信扫码 IM                    | `wb agent --im wechat --agent pi` / `wb start --serve pi`            | 已接入，可扫码登录并回复白名单消息       |
+| Pi 作为项目 agent              | `wb agent --im wechat/lark/telegram/whatsapp --agent pi`             | 已接入，默认单轮非交互回复               |
+| 本地微信聊天 / 联系人 / 群成员 | `wb wx sessions`、`wb wx history`、`wb wx members`                   | 通过 wx-cli 0.6.x（`wx` 二进制）接入     |
+| 本地朋友圈缓存                 | `wb wx sns-feed`、`wb wx sns-search`                                 | 通过 wx-cli 0.6.x（`wx` 二进制）接入     |
+| 群 / 好友分析                  | `wb analyze --room "群名"`、`wb analyze --friend "好友备注"`         | 支持本地统计和 AI 深度分析               |
+| 本地微信库分析（无需扫码）     | `wb analyze --source wx`、聊天命令末尾加 `wx`                        | 通过 wx-cli 读本地微信库做统计 / AI 分析 |
+| 飞书 IM                        | `wb lark login`、`wb lark messages`、`wb lark send`、`wb lark agent` | 支持登录、读、搜、发和事件驱动自动回复   |
+| Telegram IM                    | `wb telegram agent`、`wb telegram send`                              | 支持 Bot API 轮询接收和发送              |
+| WhatsApp IM                    | `wb whatsapp agent`、`wb whatsapp send`                              | 支持 WhatsApp Cloud API webhook 收发     |
+| 多模型回复                     | `--serve ChatGPT/deepseek/ollama/pi/...`                             | 复用现有 provider 机制                   |
 
 ## 快速开始：Pi + 微信 IM
 
@@ -74,6 +75,17 @@ wb agent --im wechat --agent pi
 - 私聊：好友备注或昵称需要在 `ALIAS_WHITELIST`。
 - 群聊：群名需要在 `ROOM_WHITELIST`，并且消息里需要 `@BOT_NAME`。
 - 非文本消息不会自动进入回复链路。
+
+不想扫码、只想查本机微信数据（会话、聊天记录、群成员、朋友圈缓存）时，走 wx-cli 即可，不需要配置任何模型：
+
+```sh
+npm install -g @jackwener/wx-cli            # 或从源码构建 wx 0.6.x 到 PATH
+sudo wx init                               # 首次，在本机 GUI 终端执行
+wb wx sessions
+wb analyze --room "群名" --stats-only --source wx
+```
+
+详细安装、命令列表和常见报错见下文「4. 本地微信数据和朋友圈」和「常见问题」。
 
 > 注意：微信 Web 协议存在风控和封号风险。请只在你明确接受风险的账号和场景中使用，优先控制白名单和使用范围。
 
@@ -267,6 +279,8 @@ WECHAT_STORE_MESSAGES='true'
 PI_BIN='pi'
 PI_AGENT_ARGS='--print --no-session'
 ```
+
+只用 `wb wx ...` 或 `wb analyze --source wx` 时不需要配置模型。wx-cli 相关的可选变量：`WX_CLI_BINARY` / `WX_BIN`（`wx` 不在 PATH 时指定二进制，可带参数）、`WX_CLI_NPM_PACKAGE`（默认 `@jackwener/wx-cli`）、`WX_CLI_TIMEOUT_MS`（结构化调用超时，默认 180000），说明见 `.env.example`。
 
 ### 3. 启动微信 IM
 
@@ -520,6 +534,7 @@ node ./cli.js pi -- --help
 - `ROOM_WHITELIST`：允许自动回复的群聊名称。
 - `AUTO_REPLY_PREFIX`：可选，只有匹配指定前缀才自动回复。
 - `PI_AGENT_ARGS`：Pi 作为 IM agent 时的参数，默认是 `--print --no-session`。
+- `WX_CLI_BINARY`：可选，wx-cli 的 `wx` 不在 PATH 时指定二进制路径（也可以用 `WX_BIN`），默认会依次找 PATH 中的 `wx`、`npx @jackwener/wx-cli`。
 - 更深入的业务逻辑可以看 `src/wechaty/sendMessage.js` 和 `src/platforms/wechat/commandRouter.js`。
 
 在.env 文件中修改你的配置即可，示例如下
@@ -589,6 +604,8 @@ PI_AGENT_ARGS='--print --no-session'
 - 如果使用 OpenAI / Claude / Kimi 等云端模型，确认 API Key、余额、模型名和代理配置正确
 - 配置好 `.env` 文件，尤其是 `BOT_NAME`、白名单和当前 `--serve` 服务所需参数
 - 执行 `npm run test:analysis` 和 `npm run test:wx-cli` 验证本地分析模块和 wx-cli 适配，执行 `node ./cli.js --help` 验证 CLI
+- `wb wx ...` 报 `wx-daemon 启动超时` 或 `all_keys.json` 不存在：本机还没提取微信数据库密钥。在本机 GUI 终端执行 `sudo wx init`，再 `wx doctor` 检查；提示缺分片密钥时执行 `sudo wx key extract --hook-seconds 90`（等待期间在微信里打开相关聊天）。不需要关 SIP。
+- `wb wx` 提示「PATH 中未找到 wx，回退到 npx」或报 `wx: command not found`：安装 wx-cli 0.6.x（`npm install -g @jackwener/wx-cli`，或从源码构建后放到 PATH），或用 `WX_CLI_BINARY` 指定二进制路径。公开 npm 版本可能滞后，优先用源码构建。
 - 执行 `wb agent --im wechat --agent pi` 或 `wb start --serve <服务名>` 启动微信扫码
 - 执行 `wb agent --im lark --agent pi` 或 `wb lark agent --agent pi` 启动飞书事件回复
 

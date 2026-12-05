@@ -65,6 +65,14 @@ PI_BIN=''
 
 项目会通过 `npx --yes @earendil-works/pi-coding-agent` 调起 Pi，但每次冷启动会慢一些。
 
+wx-cli（`wb wx` / `--source wx`）不需要额外配置，默认依次找 `PATH` 中的 `wx`、`npx @jackwener/wx-cli`；`wx` 不在 PATH 时可以指定：
+
+```env
+WX_CLI_BINARY='/Users/you/.local/bin/wx'
+```
+
+其他可选变量：`WX_BIN`（同 `WX_CLI_BINARY`，可带参数）、`WX_CLI_NPM_PACKAGE`、`WX_CLI_TIMEOUT_MS`。
+
 ## 微信扫码接入 Pi
 
 推荐命令：
@@ -116,6 +124,7 @@ npm run start -- start --serve pi
 - `/统计` 只做统计，不调用 AI；默认读取扫码后捕获的本地 JSONL。
 - 末尾加 `wx` 表示改用 wx-cli 读本地微信库（需要本机已 `sudo wx init`），不依赖扫码捕获。
 - `/分析` 会调用当前 agent 或 AI 服务，并把最近消息样本发给模型。
+- 命令行等价写法：`wb analyze --room "XX群1" --stats-only`，加 `--source wx` 读本地微信库；不指定对象时走跨会话 `wx timeline`。
 - 隐私聊天建议优先使用本地模型或本地 Pi 配置。
 
 ## 本地微信数据与朋友圈
@@ -287,12 +296,17 @@ PI_BIN='pi'
 ```sh
 wb analyze --room "群名" --stats-only
 wb analyze --friend "好友备注" --stats-only
+
+# --source wx：通过 wx-cli 读本地微信库，不需要扫码登录；不指定对象时走跨会话时间线
+wb analyze --room "群名" --stats-only --source wx
+wb analyze --stats-only --source wx --limit 500
 ```
 
 或调用 AI 深度分析：
 
 ```sh
 wb analyze --room "群名" --serve pi
+wb analyze --room "群名" --serve pi --source wx
 ```
 
 ### 安全边界

@@ -65,6 +65,14 @@ PI_BIN=''
 
 The project will start Pi through `npx --yes @earendil-works/pi-coding-agent`, but each cold start will be slower.
 
+wx-cli (`wb wx` / `--source wx`) needs no extra configuration: by default the project looks for `wx` on `PATH`, then falls back to `npx @jackwener/wx-cli`. If `wx` is not on PATH, point at it explicitly:
+
+```env
+WX_CLI_BINARY='/Users/you/.local/bin/wx'
+```
+
+Other optional variables: `WX_BIN` (same as `WX_CLI_BINARY`, may include arguments), `WX_CLI_NPM_PACKAGE`, `WX_CLI_TIMEOUT_MS`.
+
 ## Connect Pi Through WeChat QR-code Login
 
 Recommended command:
@@ -116,6 +124,7 @@ Notes:
 - `/stats` only computes statistics and does not call AI. By default it reads the local JSONL captured after QR-code login.
 - Append `wx` to read the local WeChat database through wx-cli instead (requires `sudo wx init` on this machine).
 - `/analyze` calls the current agent or AI service and sends recent message samples to the model.
+- CLI equivalent: `wb analyze --room "GroupName" --stats-only`; add `--source wx` to read the local WeChat database, and omit the target to use the cross-chat `wx timeline`.
 - For private chats, prefer a local model or local Pi configuration.
 
 ## Local WeChat Data and Moments
@@ -287,12 +296,18 @@ Use command-line analysis:
 ```sh
 wb analyze --room "Group name" --stats-only
 wb analyze --friend "Friend alias" --stats-only
+
+# --source wx: read the local WeChat database through wx-cli (no QR-code login needed);
+# omit the target to use the cross-chat timeline
+wb analyze --room "Group name" --stats-only --source wx
+wb analyze --stats-only --source wx --limit 500
 ```
 
 Or call AI for deep analysis:
 
 ```sh
 wb analyze --room "Group name" --serve pi
+wb analyze --room "Group name" --serve pi --source wx
 ```
 
 ### Safety Boundary
