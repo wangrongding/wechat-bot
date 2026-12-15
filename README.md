@@ -210,7 +210,7 @@ If you want automatic WeChat replies or `wb analyze` deep analysis, choose a `--
 
 - atlascloud
 
-  [Atlas Cloud](https://www.atlascloud.ai/) is an OpenAI-compatible platform serving DeepSeek, GLM, Kimi, Qwen and MiniMax. Get an API key from the [console](https://www.atlascloud.ai/console), then configure:
+  [Atlas Cloud](https://www.atlascloud.ai/?utm_source=github&utm_medium=link&utm_campaign=wechat-bot) is an OpenAI-compatible platform serving DeepSeek, GLM, Kimi, Qwen and MiniMax. Get an API key from the [console](https://www.atlascloud.ai/console?utm_source=github&utm_medium=link&utm_campaign=wechat-bot), then configure:
 
   ```env
   ATLASCLOUD_API_KEY = 'xxxx'

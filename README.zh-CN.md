@@ -204,7 +204,7 @@ wb agent --im wechat --agent pi
 
 - atlascloud
 
-  [Atlas Cloud](https://www.atlascloud.ai/) 是 OpenAI 兼容的推理平台，提供 DeepSeek、GLM、Kimi、Qwen、MiniMax 等模型。在[控制台](https://www.atlascloud.ai/console)获取 api key 后配置：
+  [Atlas Cloud](https://www.atlascloud.ai/?utm_source=github&utm_medium=link&utm_campaign=wechat-bot) 是 OpenAI 兼容的推理平台，提供 DeepSeek、GLM、Kimi、Qwen、MiniMax 等模型。在[控制台](https://www.atlascloud.ai/console?utm_source=github&utm_medium=link&utm_campaign=wechat-bot)获取 api key 后配置：
 
   ```env
   ATLASCLOUD_API_KEY = 'xxxx'
