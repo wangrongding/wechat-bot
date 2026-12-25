@@ -30,7 +30,7 @@ function normalizeClaudeBaseUrl(url) {
 }
 
 const key = env.CLAUDE_API_KEY || ''
-const model = env.CLAUDE_MODEL ? env.CLAUDE_MODEL : 'claude-3-5-sonnet-latest'
+const model = env.CLAUDE_MODEL ? env.CLAUDE_MODEL : 'claude-sonnet-5-5'
 const baseUrl = normalizeClaudeBaseUrl(env.CLAUDE_BASE_URL)  
 const system = env.CLAUDE_SYSTEM || ''
 const apiVersion = env.CLAUDE_API_VERSION || '2023-06-01'
@@ -38,7 +38,6 @@ const apiVersion = env.CLAUDE_API_VERSION || '2023-06-01'
 function claudeConfig(prompt) {
   const body = {
     model: model,
-    temperature: 0.4,
     max_tokens: 1024,
     messages: [
       {
