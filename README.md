@@ -111,7 +111,7 @@ WeChat has recently become very strict about this type of usage. The default pro
 
 If you only use `wb wx ...` to access local WeChat data, or only use `wb lark ...` to operate Lark IM, you do not need to configure an LLM.
 
-If you want automatic WeChat replies or `wb analyze` deep analysis, choose a `--serve` service. Current options include `ChatGPT`, `doubao`, `deepseek`, `Kimi`, `Xunfei`, `deepseek-free`, `302AI`, `dify`, `ollama`, `tongyi`, `claude`, and `pi`.
+If you want automatic WeChat replies or `wb analyze` deep analysis, choose a `--serve` service. Current options include `ChatGPT`, `doubao`, `deepseek`, `Kimi`, `Xunfei`, `deepseek-free`, `302AI`, `voight`, `dify`, `ollama`, `tongyi`, `claude`, and `pi`.
 
 - pi
 
@@ -219,6 +219,16 @@ If you want automatic WeChat replies or `wb analyze` deep analysis, choose a `--
   ```
 
   You can choose the model yourself. Users should evaluate platform cost, payment flow, and service quality before using it.
+
+- voight
+
+  [Voight](https://voight.xyz) is an inference provider with an OpenAI-compatible API, serving Qwen, GLM and other models. Create a key on the [keys page](https://dashboard.voight.xyz/keys), then configure `.env`:
+
+  ```env
+  VOIGHT_API_KEY = 'vk_xxxx'
+  # Optional, defaults to qwen/qwen4-35b-a3b. All model IDs: https://voight.xyz/models
+  VOIGHT_MODEL = 'qwen/qwen4-35b-a3b'
+  ```
 
 - claude
 
