@@ -109,7 +109,7 @@ wb analyze --room "群名" --stats-only --source wx
 
 如果只使用 `wb wx ...` 访问本地微信数据，或只使用 `wb lark ...` 操作飞书 IM，可以不配置大模型。
 
-如果要让微信消息自动回复，或执行 `wb analyze` 深度分析，需要选择一个 `--serve` 服务。当前可选：`ChatGPT`、`doubao`、`deepseek`、`Kimi`、`Xunfei`、`deepseek-free`、`302AI`、`dify`、`ollama`、`tongyi`、`claude`、`pi`。
+如果要让微信消息自动回复，或执行 `wb analyze` 深度分析，需要选择一个 `--serve` 服务。当前可选：`ChatGPT`、`doubao`、`deepseek`、`Kimi`、`Xunfei`、`deepseek-free`、`302AI`、`voight`、`dify`、`ollama`、`tongyi`、`claude`、`pi`。
 
 - pi
 
@@ -213,6 +213,16 @@ wb analyze --room "群名" --stats-only --source wx
   ```
 
   由于openai充值需要国外信用卡，流程比较繁琐，大多需要搞国外虚拟卡，手续费也都不少，该平台可以直接支付宝，算是比较省事的，注册填问卷可领1刀额度，后续充值也有手续费，用户可自行酌情选择。
+
+- voight
+
+  [Voight](https://voight.xyz) 是提供 OpenAI 兼容接口的推理服务商，支持 Qwen、GLM 等模型。在[密钥页面](https://dashboard.voight.xyz/keys)创建 API KEY 后配置到 .env：
+
+  ```env
+  VOIGHT_API_KEY = 'vk_xxxx'
+  # 可选，默认 qwen/qwen4-35b-a3b，全部模型 ID 见 https://voight.xyz/models
+  VOIGHT_MODEL = 'qwen/qwen4-35b-a3b'
+  ```
 
 - claude
 
