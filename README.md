@@ -244,6 +244,7 @@ If you want automatic WeChat replies or `wb analyze` deep analysis, choose a `--
 
 - [gpt4free](https://github.com/xtekky/gpt4free)
 - [chatanywhere](https://github.com/chatanywhere/GPT_API_free)
+- [NexRoute](https://nexroute.run)
 
 ## Development / Usage
 
