@@ -111,7 +111,7 @@ WeChat has recently become very strict about this type of usage. The default pro
 
 If you only use `wb wx ...` to access local WeChat data, or only use `wb lark ...` to operate Lark IM, you do not need to configure an LLM.
 
-If you want automatic WeChat replies or `wb analyze` deep analysis, choose a `--serve` service. Current options include `ChatGPT`, `doubao`, `deepseek`, `Kimi`, `Xunfei`, `deepseek-free`, `302AI`, `dify`, `ollama`, `tongyi`, `claude`, and `pi`.
+If you want automatic WeChat replies or `wb analyze` deep analysis, choose a `--serve` service. Current options include `ChatGPT`, `doubao`, `deepseek`, `Kimi`, `Xunfei`, `deepseek-free`, `302AI`, `openrouter`, `dify`, `ollama`, `tongyi`, `claude`, and `pi`.
 
 - pi
 
@@ -219,6 +219,21 @@ If you want automatic WeChat replies or `wb analyze` deep analysis, choose a `--
   ```
 
   You can choose the model yourself. Users should evaluate platform cost, payment flow, and service quality before using it.
+
+- OpenRouter
+
+  OpenRouter gives access to models from many providers through one OpenAI-compatible API. Create a key at [OpenRouter keys](https://openrouter.ai/settings/keys), pick any model from the [model list](https://openrouter.ai/models), and configure `.env`:
+
+  ```env
+  OPENROUTER_API_KEY='your key'
+  OPENROUTER_MODEL='deepseek/deepseek-v4.1-flash'
+  ```
+
+  Then start the bot with:
+
+  ```sh
+  wb --serve openrouter
+  ```
 
 - claude
 

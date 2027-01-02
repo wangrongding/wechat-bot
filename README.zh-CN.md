@@ -109,7 +109,7 @@ wb analyze --room "群名" --stats-only --source wx
 
 如果只使用 `wb wx ...` 访问本地微信数据，或只使用 `wb lark ...` 操作飞书 IM，可以不配置大模型。
 
-如果要让微信消息自动回复，或执行 `wb analyze` 深度分析，需要选择一个 `--serve` 服务。当前可选：`ChatGPT`、`doubao`、`deepseek`、`Kimi`、`Xunfei`、`deepseek-free`、`302AI`、`dify`、`ollama`、`tongyi`、`claude`、`pi`。
+如果要让微信消息自动回复，或执行 `wb analyze` 深度分析，需要选择一个 `--serve` 服务。当前可选：`ChatGPT`、`doubao`、`deepseek`、`Kimi`、`Xunfei`、`deepseek-free`、`302AI`、`openrouter`、`dify`、`ollama`、`tongyi`、`claude`、`pi`。
 
 - pi
 
@@ -213,6 +213,21 @@ wb analyze --room "群名" --stats-only --source wx
   ```
 
   由于openai充值需要国外信用卡，流程比较繁琐，大多需要搞国外虚拟卡，手续费也都不少，该平台可以直接支付宝，算是比较省事的，注册填问卷可领1刀额度，后续充值也有手续费，用户可自行酌情选择。
+
+- OpenRouter
+
+  OpenRouter 通过一个 OpenAI 兼容接口提供多家厂商的模型。在 [OpenRouter keys](https://openrouter.ai/settings/keys) 创建 api key，从[模型列表](https://openrouter.ai/models)中选择模型，然后填写到 `.env` 文件中：
+
+  ```env
+  OPENROUTER_API_KEY='你的key'
+  OPENROUTER_MODEL='deepseek/deepseek-v4.1-flash'
+  ```
+
+  然后启动：
+
+  ```sh
+  wb --serve openrouter
+  ```
 
 - claude
 

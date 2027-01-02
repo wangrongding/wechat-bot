@@ -26,6 +26,8 @@ export function getServe(serviceType) {
       return lazyServe(() => import('../deepseek-free/index.js'), 'getDeepSeekFreeReply')
     case '302AI':
       return lazyServe(() => import('../302ai/index.js'), 'get302AiReply')
+    case 'openrouter':
+      return lazyServe(() => import('../openrouter/index.js'), 'getOpenRouterReply')
     case 'dify':
       return lazyServe(() => import('../dify/index.js'), 'getDifyReply')
     case 'ollama':
